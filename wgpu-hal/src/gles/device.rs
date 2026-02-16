@@ -239,9 +239,14 @@ impl super::Device {
             .ok_or(crate::PipelineError::EntryPoint(naga_stage))?;
 
         use naga::proc::BoundsCheckPolicy;
-        // The image bounds checks require the TEXTURE_LEVELS feature available in GL core 4.3+.
+        // The image bounds checks require the TEXTURE_LEVELS feature available in GL core 4.3+
+        // and GL_ARB_shader_texture_image_samples for multisampled texture bounds checks.
         let version = gl.version();
-        let image_check = if !version.is_embedded && (version.major, version.minor) >= (4, 3) {
+        let extensions = gl.supported_extensions();
+        let image_check = if !version.is_embedded
+            && (version.major, version.minor) >= (4, 3)
+            && extensions.contains("GL_ARB_shader_texture_image_samples")
+        {
             BoundsCheckPolicy::ReadZeroSkipWrite
         } else {
             BoundsCheckPolicy::Unchecked

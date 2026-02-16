@@ -34,6 +34,7 @@ use crate::{
 };
 
 use defined_non_null_js_value::DefinedNonNullJsValue;
+use crate::backend::webgpu::webgpu_sys::GpuBufferMapState;
 
 // We need to mark various types as Send and Sync to satisfy the Rust type system.
 //
@@ -1239,6 +1240,7 @@ impl WebBuffer {
         let mut mapping = self.mapping.borrow_mut();
         let range = mapping.range.clone();
         let array_buffer = mapping.mapped_buffer.get_or_insert_with(|| {
+            assert_eq!(self.inner.map_state(), GpuBufferMapState::Mapped);
             self.inner
                 .get_mapped_range_with_f64_and_f64(
                     range.start as f64,
@@ -1246,11 +1248,14 @@ impl WebBuffer {
                 )
                 .unwrap()
         });
-        js_sys::Uint8Array::new_with_byte_offset_and_length(
+        assert_ne!(array_buffer.byte_length(), 0);
+        let array = js_sys::Uint8Array::new_with_byte_offset_and_length(
             array_buffer,
             (sub_range.start - range.start) as u32,
             (sub_range.end - sub_range.start) as u32,
-        )
+        );
+        assert_ne!(array.to_vec().len(), 0);
+        array
     }
 
     /// Sets the range of the buffer which is presently mapped.
@@ -2753,9 +2758,12 @@ impl dispatch::BufferInterface for WebBuffer {
         sub_range: Range<crate::BufferAddress>,
     ) -> dispatch::DispatchBufferMappedRange {
         let actual_mapping = self.get_mapped_range(sub_range);
+        let vec = actual_mapping.to_vec();
+        let cell = OnceCell::new();
+        cell.get_or_init(|| vec);
         WebBufferMappedRange {
             actual_mapping,
-            temporary_mapping: OnceCell::new(),
+            temporary_mapping: cell,
             temporary_mapping_modified: false,
             ident: crate::cmp::Identifier::create(),
         }
