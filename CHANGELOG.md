@@ -42,6 +42,12 @@ Bottom level categories:
 
 ## Unreleased
 
+### Added/New Features
+
+#### DX12
+
+- Add `Dx12SwapchainKind::DxgiFromTopmostVisual`: like `DxgiFromVisual`, but the visual goes above the child windows of the window instead of below them, for example to draw over a webview in a child window. Also selected with `WGPU_DX12_PRESENTATION_SYSTEM=TopmostVisual`. By @lucasmerlin.
+
 ## v30.0.1 (2026-08-21)
 
 ### Bug Fixes
